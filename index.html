@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10111b">
+    <title>Sorting Race — Algorithm Visualizer</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #10111b;
+        color: #f5f5fb;
+        font-synthesis: none;
+        --panel: #191a27;
+        --muted: #9a9bad;
+        --line: #2b2c3b;
+        --accent: #aa91ff;
+      }
+      .numbers-field { flex: 1; min-width: 250px; }
+      .numbers-field input, input[type="number"] {
+        width: 100%;
+        min-height: 40px;
+        padding: 9px 12px;
+        border: 1px solid #393a4b;
+        border-radius: 9px;
+        background: #222331;
+        color: #f5f5fb;
+        font: inherit;
+      }
+      .numbers-field input::placeholder { color: #77798d; }
+      .field-hint { color: #85879a; font-size: 11px; }
+      .field-error { color: #ff8585; font-size: 11px; }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        background:
+          radial-gradient(ellipse at 50% -20%, #282347 0, transparent 48%),
+          #10111b;
+      }
+
+      button, select { font: inherit; }
+      button:focus-visible, select:focus-visible {
+        outline: 2px solid #c1adff;
+        outline-offset: 3px;
+      }
+      input:focus-visible { outline: 2px solid #c1adff; outline-offset: 3px; }
+
+      .shell { width: min(1120px, calc(100% - 36px)); margin: 0 auto; padding: 38px 0 52px; }
+      header { text-align: center; margin-bottom: 28px; }
+      .eyebrow {
+        color: #b6a2ff;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: .2em;
+        text-transform: uppercase;
+      }
+      h1 { margin: 9px 0 8px; font-size: clamp(32px, 5vw, 48px); line-height: 1.05; letter-spacing: -.045em; }
+      .intro { margin: 0; color: var(--muted); font-size: 14px; }
+
+      .toolbar {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: #191a27e8;
+        box-shadow: 0 18px 50px #0002;
+      }
+      .settings { display: flex; flex-wrap: wrap; gap: 16px; }
+      .field { display: grid; gap: 7px; }
+      .field label {
+        color: #b8b8c8;
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+      }
+      select {
+        min-width: 158px;
+        padding: 10px 34px 10px 12px;
+        border: 1px solid #393a4b;
+        border-radius: 9px;
+        background: #222331;
+        color: #f5f5fb;
+        cursor: pointer;
+      }
+      .actions { display: flex; gap: 9px; }
+      .button {
+        min-height: 40px;
+        padding: 0 15px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        color: white;
+        font-weight: 750;
+        cursor: pointer;
+        transition: transform .15s ease, filter .15s ease;
+      }
+      .button:hover { filter: brightness(1.12); transform: translateY(-1px); }
+      .button.primary { background: linear-gradient(135deg, #8065ee, #a48aff); }
+      .button.secondary { border-color: #3a3b4c; background: #242533; }
+
+      .race-meta {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 14px;
+        margin: 24px 2px 12px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .race-meta strong { color: #e8e7f2; font-weight: 700; }
+      #race-status { color: #b7a5ff; }
+      .lanes { display: grid; gap: 12px; }
+      .lane {
+        min-width: 0;
+        padding: 15px 16px 13px;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        background: linear-gradient(110deg, #1a1b29, #171823);
+      }
+      .lane-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
+      .algorithm { display: flex; align-items: center; gap: 9px; min-width: 0; }
+      .lane-dot { width: 9px; height: 9px; flex: 0 0 auto; border-radius: 50%; box-shadow: 0 0 12px currentColor; }
+      .algorithm-name { font-size: 12px; font-weight: 850; letter-spacing: .1em; }
+      .complexity { margin-left: 2px; color: var(--muted); font-size: 11px; }
+      .step-count { color: #f5f5fb; font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 750; white-space: nowrap; }
+      .chart-wrap { height: 86px; overflow: hidden; border-radius: 6px; background: #11121b; }
+      canvas { display: block; width: 100%; height: 100%; }
+      .empty-state {
+        padding: 42px 18px;
+        border: 1px dashed #3a3b4c;
+        border-radius: 13px;
+        color: var(--muted);
+        text-align: center;
+      }
+      footer { margin-top: 21px; color: #77798d; font-size: 11px; text-align: center; }
+      #audio-status { display: block; margin-bottom: 6px; color: #b7a5ff; }
+      @media (max-width: 680px) {
+        .shell { width: min(100% - 24px, 560px); padding-top: 28px; }
+        .toolbar { align-items: stretch; flex-direction: column; padding: 14px; }
+        .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .field select { min-width: 0; width: 100%; }
+        .numbers-field { grid-column: 1 / -1; min-width: 0; }
+        .actions .button { flex: 1; }
+        .race-meta { align-items: flex-start; flex-direction: column; gap: 5px; }
+        .complexity { display: none; }
+        .lane { padding: 13px 12px 11px; }
+        .chart-wrap { height: 76px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <div class="eyebrow">Algorithm visualizer</div>
+        <h1>Sorting Race</h1>
+        <p class="intro">Four classic algorithms. One shuffled dataset. Watch them sort it out.</p>
+      </header>
+
+      <section class="toolbar" aria-label="Race settings">
+        <div class="settings">
+          <div class="field">
+            <label for="lane-count">Sorting lanes</label>
+            <select id="lane-count">
+              <option value="1">1 lane</option>
+              <option value="2">2 lanes</option>
+              <option value="3">3 lanes</option>
+              <option value="4" selected>4 lanes</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="palette">Color palette</label>
+            <select id="palette">
+              <option value="neon">Neon glow</option>
+              <option value="sunset">Sunset</option>
+              <option value="ocean">Deep ocean</option>
+              <option value="forest">Forest</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="bar-count">Number of bars</label>
+            <input id="bar-count" type="number" min="1" max="450" step="1" value="450" aria-describedby="numbers-error">
+            <span class="field-hint">Choose 1–450 random bars. Your choice is saved as the default.</span>
+          </div>
+          <div class="field">
+            <label for="steps-per-second">Steps per second</label>
+            <input id="steps-per-second" type="number" min="10" max="500" step="1" value="10"
+              aria-describedby="speed-hint speed-error">
+            <span id="speed-hint" class="field-hint">Choose 10–500. Applies when the race starts.</span>
+            <span id="speed-error" class="field-error" role="alert" hidden></span>
+          </div>
+          <div class="field numbers-field">
+            <label for="numbers-input">Custom values (optional)</label>
+            <input id="numbers-input" type="text" autocomplete="off" spellcheck="false"
+              placeholder="For example: 8, -4, 12, 3, 3.5" aria-describedby="custom-values-hint numbers-error">
+            <span id="custom-values-hint" class="field-hint">Enter up to 80 values separated by commas or spaces. If filled, these replace the random bars.</span>
+            <span id="numbers-error" class="field-error" role="alert" hidden></span>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="button secondary" id="shuffle-button" type="button">Shuffle data</button>
+          <button class="button primary" id="start-button" type="button">Restart race</button>
+        </div>
+      </section>
+
+      <div class="race-meta">
+        <span id="dataset-summary">Dataset: <strong>450 random bars</strong> · each lane sorts the same values</span>
+        <span>Speed: <strong id="active-speed">10 steps/second per sorter</strong></span>
+        <span id="race-status" role="status" aria-live="polite">Ready to race</span>
+        <button class="button secondary" id="rerun-button" type="button" hidden>Run again</button>
+      </div>
+      <section id="lanes" class="lanes" aria-label="Sorting algorithm lanes"></section>
+      <footer>
+        <span id="audio-status" role="status" aria-live="polite">Loading step sound…</span>
+        Step counts represent algorithm comparisons and moves. At 10 steps/second, Bubble Sort may take about 2 hours 48 minutes for 450 bars.
+      </footer>
+    </main>
+
+    <script>
+      "use strict";
+      const MAX_RANDOM_BARS = 450;
+      const MAX_VALUES = 80;
+      const MIN_STEPS_PER_SECOND = 10;
+      const MAX_STEPS_PER_SECOND = 500;
+      const algorithms = [
+        { name: "BUBBLE", complexity: "O(n²)", sort: bubbleSort },
+        { name: "INSERTION", complexity: "O(n²)", sort: insertionSort },
+        { name: "HEAP", complexity: "O(n log n)", sort: heapSort },
+        { name: "QUICK", complexity: "O(n²) worst", sort: quickSort }
+      ];
+      const palettes = {
+        neon: { accents: ["#ff758f", "#ffd166", "#62b0ff", "#7ee787"], stops: ["#7658ff", "#3ed6c4", "#d9ee5a", "#ff8b67"] },
+        sunset: { accents: ["#ff746f", "#ffae6b", "#ffd36e", "#d88bff"], stops: ["#772a70", "#d8446b", "#ff884f", "#ffe17b"] },
+        ocean: { accents: ["#71d9ff", "#62b8ff", "#7b9bff", "#75e3d2"], stops: ["#143d88", "#168fbe", "#42d5c7", "#c1f3eb"] },
+        forest: { accents: ["#a6e17b", "#d5d878", "#66d1a2", "#8dd49c"], stops: ["#245b42", "#4d9d59", "#b4cf57", "#f0e69a"] }
+      };
+
+      const lanesElement = document.querySelector("#lanes");
+      const countSelect = document.querySelector("#lane-count");
+      const paletteSelect = document.querySelector("#palette");
+      const barCountInput = document.querySelector("#bar-count");
+      const speedInput = document.querySelector("#steps-per-second");
+      const numbersInput = document.querySelector("#numbers-input");
+      const numbersError = document.querySelector("#numbers-error");
+      const speedError = document.querySelector("#speed-error");
+      const datasetSummary = document.querySelector("#dataset-summary");
+      const statusElement = document.querySelector("#race-status");
+      const activeSpeedLabel = document.querySelector("#active-speed");
+      const rerunButton = document.querySelector("#rerun-button");
+      const audioStatusElement = document.querySelector("#audio-status");
+      const savedBarCount = Number(localStorage.getItem("sortingRaceBarCount"));
+      if (Number.isInteger(savedBarCount) && savedBarCount >= 1 && savedBarCount <= MAX_RANDOM_BARS) {
+        barCountInput.value = String(savedBarCount);
+      }
+      let raceId = 0;
+      let racers = [];
+      let timerId = null;
+      const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+      let audioContext = null;
+      let stepSoundGain = null;
+      let stepSoundBuffer = null;
+      let soundEnabled = false;
+      let soundLoadError = null;
+      let soundLoadPromise = Promise.resolve();
+
+      function* bubbleSort(values) {
+        const a = values.slice();
+        let steps = 0;
+        for (let i = 0; i < a.length; i++) {
+          for (let j = 0; j < a.length - i - 1; j++) {
+            steps++;
+            if (a[j] > a[j + 1]) [a[j], a[j + 1]] = [a[j + 1], a[j]];
+            yield { values: a, steps, running: true };
+          }
+        }
+        yield { values: a, steps, running: false };
+      }
+
+      function* insertionSort(values) {
+        const a = values.slice();
+        let steps = 0;
+        for (let i = 1; i < a.length; i++) {
+          const key = a[i];
+          let j = i - 1;
+          while (j >= 0 && a[j] > key) {
+            steps++;
+            a[j + 1] = a[j];
+            j--;
+            yield { values: a, steps, running: true };
+          }
+          steps++;
+          a[j + 1] = key;
+          yield { values: a, steps, running: true };
+        }
+        yield { values: a, steps, running: false };
+      }
+
+      function* heapSort(values) {
+        const a = values.slice();
+        let steps = 0;
+        function* heapify(size, root) {
+          let largest = root;
+          const left = 2 * root + 1;
+          const right = 2 * root + 2;
+          if (left < size) {
+            steps++;
+            if (a[left] > a[largest]) largest = left;
+          }
+          if (right < size) {
+            steps++;
+            if (a[right] > a[largest]) largest = right;
+          }
+          if (largest !== root) {
+            [a[root], a[largest]] = [a[largest], a[root]];
+            yield { values: a, steps, running: true };
+            yield* heapify(size, largest);
+          }
+        }
+        for (let i = Math.floor(a.length / 2) - 1; i >= 0; i--) yield* heapify(a.length, i);
+        for (let i = a.length - 1; i > 0; i--) {
+          [a[0], a[i]] = [a[i], a[0]];
+          yield { values: a, steps, running: true };
+          yield* heapify(i, 0);
+        }
+        yield { values: a, steps, running: false };
+      }
+
+      function* quickSort(values) {
+        const a = values.slice();
+        let steps = 0;
+        function* partitionSort(low, high) {
+          if (low >= high) return;
+          const pivot = a[high];
+          let i = low;
+          for (let j = low; j < high; j++) {
+            steps++;
+            if (a[j] < pivot) {
+              [a[i], a[j]] = [a[j], a[i]];
+              i++;
+            }
+            yield { values: a, steps, running: true };
+          }
+          [a[i], a[high]] = [a[high], a[i]];
+          yield { values: a, steps, running: true };
+          yield* partitionSort(low, i - 1);
+          yield* partitionSort(i + 1, high);
+        }
+        yield* partitionSort(0, a.length - 1);
+        yield { values: a, steps, running: false };
+      }
+
+      function parseInputValues() {
+        const text = numbersInput.value.trim();
+        if (!text) return null;
+        const tokens = text.split(/[\s,;]+/).filter(Boolean);
+        const values = tokens.map(Number);
+        if (!values.length) {
+          throw new Error("Enter at least one number, or leave the box blank for random bars.");
+        }
+        if (values.length > MAX_VALUES) {
+          throw new Error(`Enter no more than ${MAX_VALUES} numbers so the race stays responsive.`);
+        }
+        if (values.some((value) => !Number.isFinite(value))) {
+          throw new Error("Use only finite numbers, separated by commas or spaces.");
+        }
+        return values;
+      }
+
+      function shuffledData(values) {
+        const shuffled = values.slice();
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        return shuffled;
+      }
+
+      function buildLanes() {
+        const count = Number(countSelect.value);
+        lanesElement.replaceChildren();
+        racers = algorithms.slice(0, count).map((algorithm, index) => {
+          const lane = document.createElement("article");
+          lane.className = "lane";
+          lane.innerHTML = `
+            <div class="lane-head">
+              <div class="algorithm">
+                <span class="lane-dot" aria-hidden="true"></span>
+                <span class="algorithm-name"></span>
+                <span class="complexity"></span>
+              </div>
+              <span class="step-count">0 STEPS</span>
+            </div>
+            <div class="chart-wrap"><canvas role="img"></canvas></div>`;
+          lane.querySelector(".algorithm-name").textContent = algorithm.name;
+          lane.querySelector(".complexity").textContent = algorithm.complexity;
+          const canvas = lane.querySelector("canvas");
+          const racer = {
+            algorithm,
+            canvas,
+            context: canvas.getContext("2d"),
+            stepLabel: lane.querySelector(".step-count"),
+            dot: lane.querySelector(".lane-dot"),
+            index,
+            values: [],
+            steps: 0,
+            done: false,
+            iterator: null
+          };
+          lanesElement.append(lane);
+          return racer;
+        });
+        applyPalette();
+        requestAnimationFrame(() => racers.forEach(drawBars));
+      }
+
+      function applyPalette() {
+        const palette = palettes[paletteSelect.value];
+        racers.forEach((racer) => {
+          racer.dot.style.backgroundColor = palette.accents[racer.index];
+          racer.dot.style.color = palette.accents[racer.index];
+          if (racer.values.length) drawBars(racer);
+        });
+      }
+
+      function interpolateColor(start, end, amount) {
+        const from = start.match(/[a-f\d]{2}/gi).map((part) => parseInt(part, 16));
+        const to = end.match(/[a-f\d]{2}/gi).map((part) => parseInt(part, 16));
+        return `rgb(${from.map((value, index) => Math.round(value + (to[index] - value) * amount)).join(",")})`;
+      }
+
+      function barColor(value, minValue, maxValue) {
+        const stops = palettes[paletteSelect.value].stops;
+        const ratio = maxValue === minValue ? 0.5 : (value - minValue) / (maxValue - minValue);
+        const position = Math.max(0, Math.min(1, ratio)) * (stops.length - 1);
+        const start = Math.min(Math.floor(position), stops.length - 2);
+        return interpolateColor(stops[start], stops[start + 1], position - start);
+      }
+
+      function drawBars(racer) {
+        const { canvas, context, values } = racer;
+        if (!context || !values.length) return;
+        const bounds = canvas.getBoundingClientRect();
+        if (!bounds.width || !bounds.height) return;
+        const ratio = window.devicePixelRatio || 1;
+        const width = Math.round(bounds.width * ratio);
+        const height = Math.round(bounds.height * ratio);
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        context.clearRect(0, 0, bounds.width, bounds.height);
+        const minValue = Math.min(0, ...values);
+        const maxValue = Math.max(0, ...values);
+        const range = maxValue === minValue ? 1 : maxValue - minValue;
+        const chartTop = 4;
+        const chartHeight = bounds.height - 8;
+        const zeroY = chartTop + (maxValue / range) * chartHeight;
+        const barWidth = bounds.width / values.length;
+        values.forEach((value, index) => {
+          const valueY = chartTop + ((maxValue - value) / range) * chartHeight;
+          const top = value >= 0 ? valueY : zeroY;
+          const barHeight = Math.max(2, Math.abs(zeroY - valueY));
+          context.fillStyle = barColor(value, minValue, maxValue);
+          context.fillRect(index * barWidth + 1, top, Math.max(1, barWidth - 2), barHeight);
+        });
+      }
+
+      function formatDuration(milliseconds) {
+        const totalSeconds = Math.floor(milliseconds / 1000);
+        if (milliseconds < 1000) return `${Math.round(milliseconds)}ms`;
+        if (totalSeconds < 60) return `${(milliseconds / 1000).toFixed(1)}s`;
+        const seconds = totalSeconds % 60;
+        const totalMinutes = Math.floor(totalSeconds / 60);
+        if (totalMinutes < 60) return `${totalMinutes}m ${seconds}s`;
+        return `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m ${seconds}s`;
+      }
+
+      function saveBarCount() {
+        const value = barCountInput.valueAsNumber;
+        if (!Number.isInteger(value) || value < 1 || value > MAX_RANDOM_BARS) return;
+        try {
+          localStorage.setItem("sortingRaceBarCount", String(value));
+        } catch (error) {
+          numbersError.textContent = `Could not save the default bar count: ${error.message}`;
+          numbersError.hidden = false;
+        }
+      }
+
+      function updateAudioStatus() {
+        if (soundLoadError) {
+          audioStatusElement.textContent = `Step sound unavailable: ${soundLoadError.message}`;
+        } else if (!AudioContextConstructor) {
+          audioStatusElement.textContent = "Step sound is not supported by this browser.";
+        } else if (!stepSoundBuffer) {
+          audioStatusElement.textContent = "Loading step sound…";
+        } else if (soundEnabled) {
+          audioStatusElement.textContent = "Click-pen sound is enabled for every step.";
+        } else {
+          audioStatusElement.textContent = "Click-pen sound is ready; click Start or Restart to enable it.";
+        }
+      }
+
+      function prepareStepSound() {
+        if (!AudioContextConstructor) {
+          updateAudioStatus();
+          return;
+        }
+        try {
+          audioContext = new AudioContextConstructor();
+          stepSoundGain = audioContext.createGain();
+          stepSoundGain.connect(audioContext.destination);
+          updateAudioStatus();
+          soundLoadPromise = fetch("click-pen.mp3")
+            .then((response) => {
+              if (!response.ok) throw new Error(`HTTP ${response.status}`);
+              return response.arrayBuffer();
+            })
+            .then((encodedSound) => audioContext.decodeAudioData(encodedSound))
+            .then((decodedSound) => {
+              stepSoundBuffer = decodedSound;
+              updateAudioStatus();
+            })
+            .catch((error) => {
+              soundLoadError = error;
+              updateAudioStatus();
+            });
+        } catch (error) {
+          soundLoadError = error;
+          updateAudioStatus();
+        }
+      }
+
+      function enableStepSound() {
+        if (!audioContext) return Promise.resolve(false);
+        if (audioContext.state === "running") {
+          soundEnabled = true;
+          updateAudioStatus();
+          return Promise.resolve(true);
+        }
+        return audioContext.resume()
+          .then(() => {
+            soundEnabled = audioContext.state === "running";
+            updateAudioStatus();
+            return soundEnabled;
+          })
+          .catch((error) => {
+            audioStatusElement.textContent = `Step sound could not be enabled: ${error.message}`;
+            return false;
+          });
+      }
+
+      function playStepSound() {
+        if (!soundEnabled || !stepSoundBuffer || !stepSoundGain || audioContext.state !== "running") return;
+        try {
+          const source = audioContext.createBufferSource();
+          const offset = Math.min(0.06, Math.max(0, stepSoundBuffer.duration - 0.01));
+          const duration = Math.min(0.14, stepSoundBuffer.duration - offset);
+          source.buffer = stepSoundBuffer;
+          source.connect(stepSoundGain);
+          source.onended = () => source.disconnect();
+          source.start(0, offset, duration);
+        } catch (error) {
+          soundEnabled = false;
+          audioStatusElement.textContent = `Step sound playback stopped: ${error.message}`;
+        }
+      }
+
+      function startRace(userInitiated) {
+        let inputValues;
+        let barCount;
+        let stepsPerSecond;
+        let invalidInput = numbersInput;
+        let errorElement = numbersError;
+        try {
+          inputValues = parseInputValues();
+          barCount = barCountInput.valueAsNumber;
+          if (!Number.isInteger(barCount) || barCount < 1 || barCount > MAX_RANDOM_BARS) {
+            invalidInput = barCountInput;
+            throw new Error(`Choose a whole number of bars from 1 to ${MAX_RANDOM_BARS}.`);
+          }
+          stepsPerSecond = speedInput.valueAsNumber;
+          if (!Number.isInteger(stepsPerSecond) || stepsPerSecond < MIN_STEPS_PER_SECOND || stepsPerSecond > MAX_STEPS_PER_SECOND) {
+            invalidInput = speedInput;
+            errorElement = speedError;
+            throw new Error(`Choose a whole number of steps per second from ${MIN_STEPS_PER_SECOND} to ${MAX_STEPS_PER_SECOND}.`);
+          }
+          numbersError.hidden = true;
+          numbersError.textContent = "";
+          speedError.hidden = true;
+          speedError.textContent = "";
+          numbersInput.setAttribute("aria-invalid", "false");
+          barCountInput.setAttribute("aria-invalid", "false");
+          speedInput.setAttribute("aria-invalid", "false");
+        } catch (error) {
+          if (timerId !== null) clearTimeout(timerId);
+          timerId = null;
+          raceId++;
+          errorElement.textContent = error.message;
+          errorElement.hidden = false;
+          invalidInput.setAttribute("aria-invalid", "true");
+          invalidInput.focus();
+          statusElement.textContent = "Fix the inputs to start";
+          return;
+        }
+        saveBarCount();
+        if (timerId !== null) clearTimeout(timerId);
+        timerId = null;
+        const thisRace = ++raceId;
+        const values = shuffledData(inputValues || Array.from({ length: barCount }, (_, index) => index + 1));
+        const datasetLabel = document.createElement("strong");
+        datasetLabel.textContent = `${values.length} ${inputValues ? "custom" : "random"} bars`;
+        datasetSummary.replaceChildren("Dataset: ", datasetLabel, " · each lane sorts the same values");
+        racers.forEach((racer) => {
+          racer.values = values.slice();
+          racer.steps = 0;
+          racer.done = false;
+          racer.startedAt = null;
+          racer.elapsedMs = null;
+          racer.iterator = racer.algorithm.sort(values);
+          racer.stepLabel.textContent = "0 STEPS";
+          drawBars(racer);
+        });
+        if (stepSoundGain && audioContext) {
+          const gain = Math.min(0.18, 0.18 * Math.sqrt(10 / (stepsPerSecond * racers.length)));
+          stepSoundGain.gain.setTargetAtTime(gain, audioContext.currentTime, 0.02);
+        }
+        rerunButton.hidden = true;
+        activeSpeedLabel.textContent = `${stepsPerSecond} steps/second per sorter`;
+        statusElement.textContent = `Race in progress · ${stepsPerSecond} steps/second per sorter`;
+        const runRace = () => {
+          if (thisRace !== raceId) return;
+          const startedAt = performance.now();
+          racers.forEach((racer) => { racer.startedAt = startedAt; });
+          tick(thisRace, stepsPerSecond);
+        };
+        if (userInitiated) {
+          Promise.all([enableStepSound(), soundLoadPromise]).then(runRace);
+        } else {
+          runRace();
+        }
+      }
+
+      function tick(thisRace, stepsPerSecond) {
+        if (thisRace !== raceId) return;
+        let remaining = 0;
+        racers.forEach((racer) => {
+          if (racer.done) return;
+          const state = racer.iterator.next().value;
+          if (!state) {
+            racer.done = true;
+            racer.elapsedMs = performance.now() - racer.startedAt;
+          } else {
+            playStepSound();
+            racer.values = state.values;
+            racer.steps = state.steps;
+            racer.done = !state.running;
+            if (racer.done) racer.elapsedMs = performance.now() - racer.startedAt;
+          }
+          const duration = racer.done ? ` · ${formatDuration(racer.elapsedMs)}` : "";
+          racer.stepLabel.textContent = `${racer.steps.toLocaleString()} STEPS${racer.done ? " · DONE" : ""}${duration}`;
+          drawBars(racer);
+          if (!racer.done) remaining++;
+        });
+        if (remaining === 0) {
+          const times = racers.map((racer) => `${racer.algorithm.name}: ${formatDuration(racer.elapsedMs)}`).join(" · ");
+          statusElement.textContent = `${times} — All lanes finished`;
+          rerunButton.hidden = false;
+          timerId = null;
+          return;
+        }
+        timerId = window.setTimeout(() => tick(thisRace, stepsPerSecond), 1000 / stepsPerSecond);
+      }
+
+      countSelect.addEventListener("change", () => {
+        buildLanes();
+        startRace(true);
+      });
+      paletteSelect.addEventListener("change", applyPalette);
+      numbersInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") startRace(true);
+      });
+      barCountInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") startRace(true);
+      });
+      speedInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") startRace(true);
+      });
+      barCountInput.addEventListener("change", saveBarCount);
+      document.querySelector("#start-button").addEventListener("click", () => startRace(true));
+      document.querySelector("#shuffle-button").addEventListener("click", () => startRace(true));
+      rerunButton.addEventListener("click", () => startRace(true));
+      window.addEventListener("resize", () => racers.forEach(drawBars));
+
+      prepareStepSound();
+      buildLanes();
+      startRace();
+    </script>
+  </body>
+</html>
